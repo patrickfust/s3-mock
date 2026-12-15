@@ -1,0 +1,38 @@
+services:
+  s3-mock:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: s3-mock-dev
+    ports:
+      - "9000:9000"
+    environment:
+      - JAVA_OPTS=-XX:+UseG1GC -XX:MaxRAMPercentage=75.0
+      - SPRING_PROFILES_ACTIVE=docker
+      - S3MOCK_STORAGE_PATH=/data/storage
+      # Create this bucket at startup if it does not exist; override as needed
+      - S3MOCK_BUCKET=${S3MOCK_BUCKET:-my-bucket}
+      # Optional: Override ALL default credentials with custom credentials
+      # When set, these replace the default credentials in application.properties
+      # Uncomment to use custom access key and secret
+      # - S3MOCK_ACCESS_KEY=AKIAIOSFODNN7EXAMPLE
+      # - S3MOCK_SECRET_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+    volumes:
+      - s3-data:/data
+    networks:
+      - s3-network
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:9000/health" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  s3-data:
+    driver: local
+
+networks:
+  s3-network:
+    driver: bridge

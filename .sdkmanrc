@@ -1,0 +1,4 @@
+# SDKMan configuration for s3-mock
+# Ensures consistent Java and Maven versions across team
+java=27.0.0.0+35-tem
+maven=3.10.1
