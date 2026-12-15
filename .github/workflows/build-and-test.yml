@@ -16,10 +16,10 @@ jobs:
         maven-version: ['3.10.0']
 
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
 
     - name: Set up JDK 27
-      uses: actions/setup-java@v5
+      uses: actions/setup-java@v6
       with:
         java-version: ${{ matrix.java-version }}
         distribution: 'temurin'
@@ -35,7 +35,7 @@ jobs:
       run: mvn -B jacoco:report
 
     - name: Upload Coverage to Codecov
-      uses: codecov/codecov-action@v3
+      uses: codecov/codecov-action@v7
       with:
         files: ./target/site/jacoco/jacoco.xml
         flags: unittests
@@ -56,7 +56,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
 
     - name: Run Dependency Check
       uses: dependency-check/Dependency-Check_Action@main
@@ -77,13 +77,14 @@ jobs:
     needs: build-and-test
 
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
 
     - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v3
+      uses: docker/setup-buildx-action@v4
 
     - name: Build Docker Image
-      uses: docker/build-push-action@v5
+      uses: docker/build-push-action@v7
+
       with:
         context: .
         push: false
