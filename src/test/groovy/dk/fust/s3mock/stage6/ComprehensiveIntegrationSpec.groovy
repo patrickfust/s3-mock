@@ -17,10 +17,12 @@ class ComprehensiveIntegrationSpec extends Specification {
   private BucketService bucketService
   private ObjectService objectService
 
+  private static String region = 'eu-central-1'
+
   def setup() {
-    storageProvider = new FilesystemStorageProvider(tempDir.toString())
+    storageProvider = new FilesystemStorageProvider(tempDir.toString(), region)
     storageProvider.initialize()
-    bucketService = new BucketService(storageProvider)
+    bucketService = new BucketService(storageProvider, region)
     objectService = new ObjectService(storageProvider, bucketService)
   }
 

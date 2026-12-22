@@ -17,8 +17,10 @@ class BucketControllerSpec extends Specification {
   private ObjectService objectService
   private BucketController bucketController
   private MockMvc mvc
+  private String region
 
   def setup() {
+    region = 'eu-central-1'
     bucketService = Mock(BucketService)
     objectService = Mock(ObjectService)
     bucketController = new BucketController(bucketService, objectService)
@@ -27,8 +29,8 @@ class BucketControllerSpec extends Specification {
 
   def "listBuckets should return all buckets"() {
     given:
-      Bucket bucket1 = new Bucket("bucket-1")
-      Bucket bucket2 = new Bucket("bucket-2")
+      Bucket bucket1 = new Bucket("bucket-1", region)
+      Bucket bucket2 = new Bucket("bucket-2", region)
       bucketService.listBuckets() >> [bucket1, bucket2]
 
     when:
@@ -57,7 +59,7 @@ class BucketControllerSpec extends Specification {
 
   def "listObjects should list objects in bucket"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       BucketObject obj1 = new BucketObject("test-bucket", "file1.txt", new ObjectMetadata("file1.txt", 100, "text/plain"), "/path")
       BucketObject obj2 = new BucketObject("test-bucket", "file2.txt", new ObjectMetadata("file2.txt", 200, "text/plain"), "/path")
       bucketService.getBucket("test-bucket") >> bucket
@@ -76,7 +78,7 @@ class BucketControllerSpec extends Specification {
 
   def "listObjects with trailing slash should list objects in bucket"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       BucketObject obj1 = new BucketObject("test-bucket", "file1.txt", new ObjectMetadata("file1.txt", 100, "text/plain"), "/path")
       bucketService.getBucket("test-bucket") >> bucket
       objectService.listObjects("test-bucket", _, _) >> [obj1]
@@ -92,7 +94,7 @@ class BucketControllerSpec extends Specification {
 
   def "listObjects should return empty list if bucket has no objects"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       bucketService.getBucket("test-bucket") >> bucket
       objectService.listObjects("test-bucket", _, _) >> []
 
@@ -103,6 +105,21 @@ class BucketControllerSpec extends Specification {
 
     then:
       result.response.contentAsString.contains("ListBucketResult")
+  }
+
+  def "getBucketLocation should return configured region without whitespace"() {
+    given:
+      bucketService.getBucket("test-bucket") >> new Bucket("test-bucket", region)
+
+    when:
+      def result = mvc.perform(MockMvcRequestBuilders.get("/test-bucket?location"))
+        .andExpect(MockMvcResultMatchers.status().isOk())
+        .andReturn()
+
+    then:
+      result.response.contentAsString ==
+          '<?xml version="1.0" encoding="UTF-8"?><LocationConstraint xmlns="http://s3.amazonaws.com/doc/2006-03-01/">eu-central-1</LocationConstraint>'
+      0 * objectService.listObjects(_, _, _)
   }
 
   def "createBucket should create a new bucket"() {
@@ -126,7 +143,7 @@ class BucketControllerSpec extends Specification {
 
   def "headBucket should return 200 if bucket exists"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       bucketService.getBucket("test-bucket") >> bucket
 
     when:
@@ -139,7 +156,7 @@ class BucketControllerSpec extends Specification {
 
   def "headBucket with trailing slash should return 200 if bucket exists"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       bucketService.getBucket("test-bucket") >> bucket
 
     when:
@@ -170,7 +187,7 @@ class BucketControllerSpec extends Specification {
 
   def "listBuckets XML should contain proper structure"() {
     given:
-      Bucket bucket = new Bucket("my-bucket")
+      Bucket bucket = new Bucket("my-bucket", region)
       bucketService.listBuckets() >> [bucket]
 
     when:
@@ -186,7 +203,7 @@ class BucketControllerSpec extends Specification {
 
   def "listObjects XML should contain proper structure"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       ObjectMetadata metadata = new ObjectMetadata("file.txt", 100, "text/plain")
       BucketObject obj = new BucketObject("test-bucket", "file.txt", metadata, "/path")
       bucketService.getBucket("test-bucket") >> bucket
@@ -206,7 +223,7 @@ class BucketControllerSpec extends Specification {
 
   def "bucket names with hyphens should work"() {
     given:
-      Bucket bucket = new Bucket("my-test-bucket")
+      Bucket bucket = new Bucket("my-test-bucket", region)
       bucketService.getBucket("my-test-bucket") >> bucket
       objectService.listObjects("my-test-bucket", _, _) >> []
 
@@ -221,7 +238,7 @@ class BucketControllerSpec extends Specification {
 
   def "listObjects with prefix query parameter should filter"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       BucketObject obj = new BucketObject("test-bucket", "prefix/file.txt", new ObjectMetadata("prefix/file.txt", 100, "text/plain"), "/path")
       bucketService.getBucket("test-bucket") >> bucket
       objectService.listObjects("test-bucket", "prefix/", _) >> [obj]
@@ -238,7 +255,7 @@ class BucketControllerSpec extends Specification {
 
   def "listObjects with max-keys should work"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       BucketObject obj = new BucketObject("test-bucket", "file.txt", new ObjectMetadata("file.txt", 100, "text/plain"), "/path")
       bucketService.getBucket("test-bucket") >> bucket
       objectService.listObjects("test-bucket", _, _) >> [obj]
@@ -254,7 +271,7 @@ class BucketControllerSpec extends Specification {
 
   def "listObjects with delimiter should work"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       bucketService.getBucket("test-bucket") >> bucket
       objectService.listObjects("test-bucket", _, _) >> []
 

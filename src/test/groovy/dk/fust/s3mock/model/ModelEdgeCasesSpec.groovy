@@ -6,9 +6,11 @@ import java.time.Instant
 
 class ModelEdgeCasesSpec extends Specification {
 
+  private static String region = 'eu-central-1'
+
   def "Bucket with null region"() {
     when:
-      def bucket = new Bucket("test-bucket")
+      def bucket = new Bucket("test-bucket", region)
       bucket.setRegion(null)
 
     then:
@@ -18,7 +20,7 @@ class ModelEdgeCasesSpec extends Specification {
 
   def "Bucket getters and setters"() {
     given:
-      def bucket = new Bucket("my-bucket")
+      def bucket = new Bucket("my-bucket", region)
       def createdTime = Instant.now()
 
     when:

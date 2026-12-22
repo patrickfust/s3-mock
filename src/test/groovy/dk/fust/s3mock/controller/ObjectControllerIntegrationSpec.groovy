@@ -13,7 +13,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
-@SpringBootTest(properties = "s3mock.storage.path=\${java.io.tmpdir}/s3-mock-spock-\${random.uuid}")
+@SpringBootTest(properties = [
+    "s3mock.storage.path=\${java.io.tmpdir}/s3-mock-spock-\${random.uuid}",
+    "S3MOCK_ACCESS_KEY=AKIAIOSFODNN7EXAMPLE",
+    "S3MOCK_SECRET_KEY=wJalrXUtnFEMI/M7MDENG/bPxRfiCYEXAMPLEKEY"
+])
 class ObjectControllerIntegrationSpec extends Specification {
 
   private static final String ACCESS_KEY = "AKIAIOSFODNN7EXAMPLE"
@@ -142,6 +146,46 @@ class ObjectControllerIntegrationSpec extends Specification {
     level2.contains("<Key>level1/level2/level3/</Key>")
     !level2.contains("file.txt")
     level3.contains("<Key>level1/level2/level3/file.txt</Key>")
+  }
+
+  def "upload creates missing nested directories for keys containing spaces"() {
+    given:
+    String key = "LOCAL/Faktisk Energiforbrug/OIS/OIS_GRBBR_CO51700T_DA000_00004_20260821_080007.zip"
+    String content = "zip file content"
+
+    when:
+    putObject("/${bucket}/${key}", content)
+    def response = perform(
+        get("/${bucket}/${key}"), "GET", "/${bucket}/${key}")
+        .andExpect(status().isOk())
+        .andReturn().response
+    def folderListing = perform(
+        get("/${bucket}/LOCAL/?delimiter=/"), "GET", "/${bucket}/LOCAL/?delimiter=/")
+        .andExpect(status().isOk())
+        .andReturn().response
+    def recursiveListing = perform(
+        get("/${bucket}/")
+            .param("delimiter", "")
+            .param("prefix", "LOCAL/Faktisk Energiforbrug/OIS"),
+        "GET", "/${bucket}/?delimiter=&prefix=LOCAL%2FFaktisk%20Energiforbrug%2FOIS")
+        .andExpect(status().isOk())
+        .andReturn().response
+    def recursiveListingWithSlash = perform(
+        get("/${bucket}/")
+            .param("delimiter", "")
+            .param("prefix", "LOCAL/Faktisk Energiforbrug/OIS/"),
+        "GET", "/${bucket}/?delimiter=&prefix=LOCAL%2FFaktisk%20Energiforbrug%2FOIS%2F")
+        .andExpect(status().isOk())
+        .andReturn().response
+
+    then:
+    response.contentAsString == content
+    folderListing.contentAsString.contains("<Key>LOCAL/Faktisk Energiforbrug/</Key>")
+    !folderListing.contentAsString.contains("OIS_GRBBR")
+    folderListing.contentAsString ==~
+        /(?s).*<LastModified>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z<\/LastModified>.*/
+    recursiveListing.contentAsString.contains("<Key>${key}</Key>")
+    recursiveListingWithSlash.contentAsString.contains("<Key>${key}</Key>")
   }
 
   private void putObject(String path, String content) {

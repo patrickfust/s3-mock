@@ -2,19 +2,22 @@ package dk.fust.s3mock.config;
 
 import dk.fust.s3mock.storage.FilesystemStorageProvider;
 import dk.fust.s3mock.storage.StorageProvider;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@Slf4j
 public class StorageConfig {
 
   @Value("${s3mock.storage.path:${user.home}/.s3-mock/storage}")
   private String storagePath;
 
   @Bean
-  public StorageProvider storageProvider() {
-    StorageProvider provider = new FilesystemStorageProvider(storagePath);
+  public StorageProvider storageProvider(@Value("${s3mock.region}") String region) {
+    log.info("Creating StorageProvider for region '{}'", region);
+    StorageProvider provider = new FilesystemStorageProvider(storagePath, region);
     provider.initialize();
     return provider;
   }

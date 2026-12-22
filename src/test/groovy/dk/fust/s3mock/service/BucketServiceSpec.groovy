@@ -17,11 +17,12 @@ class BucketServiceSpec extends Specification {
 
   BucketService bucketService
   FilesystemStorageProvider storageProvider
+  private static String region = 'eu-central-1'
 
   def setup() {
-    storageProvider = new FilesystemStorageProvider(tempDir.toString())
+    storageProvider = new FilesystemStorageProvider(tempDir.toString(), region)
     storageProvider.initialize()
-    bucketService = new BucketService(storageProvider)
+    bucketService = new BucketService(storageProvider, region)
   }
 
   def "createBucket should create a new bucket"() {
@@ -146,7 +147,7 @@ class BucketServiceSpec extends Specification {
       Bucket bucket = bucketService.createBucket("test-bucket")
 
     then:
-      bucket.region == "us-east-1"
+      bucket.region == region
   }
 
   def "createBucket should set createdAt timestamp"() {

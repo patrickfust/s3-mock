@@ -25,7 +25,7 @@ class SigV4AuthenticationFilterSpec extends Specification {
   def "verifies CloudBerry object listing query signature"() {
     given:
     def credentials = new CredentialsList(credentials: [new Credential(ACCESS_KEY, SECRET_KEY)])
-    def filter = new SigV4AuthenticationFilter(new CredentialsProvider(credentials))
+    def filter = new SigV4AuthenticationFilter(new CredentialsProvider(credentials, [:]))
     def request = new MockHttpServletRequest(
         method: "GET",
         requestURI: "/test-bucket/",

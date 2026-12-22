@@ -4,6 +4,7 @@ import dk.fust.s3mock.model.Bucket;
 import dk.fust.s3mock.model.BucketObject;
 import dk.fust.s3mock.service.BucketService;
 import dk.fust.s3mock.service.ObjectService;
+import dk.fust.s3mock.util.S3Timestamp;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -41,12 +42,25 @@ public class BucketController {
       return ResponseEntity.notFound().build();
     }
 
-    bucketService.getBucket(bucket);
+    Bucket bucketDetails = bucketService.getBucket(bucket);
+    if (request.getParameterMap().containsKey("location")) {
+      return ResponseEntity.ok()
+          .header("Content-Type", "application/xml")
+          .body(buildBucketLocationXml(bucketDetails.getRegion()));
+    }
+
     String objectPrefix = prefix == null ? "" : prefix;
     List<BucketObject> objects = objectService.listObjects(bucket, objectPrefix, delimiter);
     return ResponseEntity.ok()
         .header("Content-Type", "application/xml")
         .body(buildListObjectsXml(bucket, objects, objectPrefix));
+  }
+
+  private String buildBucketLocationXml(String region) {
+    return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+        + "<LocationConstraint xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\">"
+        + region
+        + "</LocationConstraint>";
   }
 
   @PutMapping({"{bucket:[a-z0-9.-]+}", "{bucket:[a-z0-9.-]+}/"})
@@ -80,7 +94,9 @@ public class BucketController {
     for (Bucket bucket : buckets) {
       xml.append("    <Bucket>\n");
       xml.append("      <Name>").append(bucket.getName()).append("</Name>\n");
-      xml.append("      <CreationDate>").append(bucket.getCreatedAt()).append("</CreationDate>\n");
+      xml.append("      <CreationDate>")
+          .append(S3Timestamp.format(bucket.getCreatedAt()))
+          .append("</CreationDate>\n");
       xml.append("    </Bucket>\n");
     }
 
@@ -103,7 +119,9 @@ public class BucketController {
     for (BucketObject obj : objects) {
       xml.append("  <Contents>\n");
       xml.append("    <Key>").append(obj.getKey()).append("</Key>\n");
-      xml.append("    <LastModified>").append(obj.getMetadata().getLastModified()).append("</LastModified>\n");
+      xml.append("    <LastModified>")
+          .append(S3Timestamp.format(obj.getMetadata().getLastModified()))
+          .append("</LastModified>\n");
       xml.append("    <ETag>").append(obj.getMetadata().getETag()).append("</ETag>\n");
       xml.append("    <Size>").append(obj.getMetadata().getSize()).append("</Size>\n");
       xml.append("    <StorageClass>STANDARD</StorageClass>\n");

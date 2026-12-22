@@ -16,8 +16,11 @@ class FilesystemStorageProviderSpec extends Specification {
 
   StorageProvider storageProvider
 
+  String region
+
   def setup() {
-    storageProvider = new FilesystemStorageProvider(tempDir.toString())
+    region = 'eu-central-1'
+    storageProvider = new FilesystemStorageProvider(tempDir.toString(), region)
     storageProvider.initialize()
   }
 
@@ -28,7 +31,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "createBucket should create a new bucket"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
 
     when:
       storageProvider.createBucket(bucket)
@@ -39,7 +42,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "createBucket should fail if bucket already exists"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
 
     when:
@@ -51,7 +54,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "getBucket should return bucket if it exists"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
 
     when:
@@ -60,6 +63,19 @@ class FilesystemStorageProviderSpec extends Specification {
     then:
       result.isPresent()
       result.get().getName() == "test-bucket"
+  }
+
+  def "getBucket should restore creation timestamp from metadata"() {
+    given:
+      Bucket bucket = new Bucket("test-bucket", region)
+      storageProvider.createBucket(bucket)
+
+    when:
+      Optional<Bucket> result = storageProvider.getBucket("test-bucket")
+
+    then:
+      result.isPresent()
+      result.get().createdAt == bucket.createdAt
   }
 
   def "getBucket should return empty if bucket does not exist"() {
@@ -72,8 +88,8 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "listBuckets should return all buckets"() {
     given:
-      Bucket bucket1 = new Bucket("bucket-1")
-      Bucket bucket2 = new Bucket("bucket-2")
+      Bucket bucket1 = new Bucket("bucket-1", region)
+      Bucket bucket2 = new Bucket("bucket-2", region)
       storageProvider.createBucket(bucket1)
       storageProvider.createBucket(bucket2)
 
@@ -96,7 +112,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "bucketExists should return true for existing bucket"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
 
     when:
@@ -116,7 +132,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "deleteBucket should delete an empty bucket"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
 
     when:
@@ -128,7 +144,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "deleteBucket should fail if bucket is not empty"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
       ObjectMetadata metadata = new ObjectMetadata("test-key", 100, "text/plain")
       InputStream data = new ByteArrayInputStream("test data".getBytes())
@@ -151,7 +167,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "putObject should store an object"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
       ObjectMetadata metadata = new ObjectMetadata("test-key", 0, "text/plain")
       byte[] data = "test data".getBytes()
@@ -178,7 +194,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "getObject should return object metadata if it exists"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
       ObjectMetadata metadata = new ObjectMetadata("test-key", 0, "text/plain")
       InputStream data = new ByteArrayInputStream("test data".getBytes())
@@ -195,7 +211,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "getObject should return empty if object does not exist"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
 
     when:
@@ -207,7 +223,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "getObjectData should return input stream with correct data"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
       String testData = "test data content"
       ObjectMetadata metadata = new ObjectMetadata("test-key", 0, "text/plain")
@@ -225,7 +241,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "getObjectData should fail if object does not exist"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
 
     when:
@@ -237,7 +253,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "deleteObject should delete an object"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
       ObjectMetadata metadata = new ObjectMetadata("test-key", 0, "text/plain")
       InputStream data = new ByteArrayInputStream("test data".getBytes())
@@ -252,7 +268,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "deleteObject should fail if object does not exist"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
 
     when:
@@ -264,7 +280,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "listObjects should return all objects in a bucket"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
       ObjectMetadata meta1 = new ObjectMetadata("key1", 0, "text/plain")
       ObjectMetadata meta2 = new ObjectMetadata("key2", 0, "text/plain")
@@ -282,7 +298,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "listObjects should return empty list if bucket is empty"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
 
     when:
@@ -294,7 +310,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "listObjects with prefix should filter objects"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
       ObjectMetadata meta1 = new ObjectMetadata("prefix/key1", 0, "text/plain")
       ObjectMetadata meta2 = new ObjectMetadata("other/key2", 0, "text/plain")
@@ -311,7 +327,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "objectExists should return true for existing object"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
       ObjectMetadata metadata = new ObjectMetadata("test-key", 0, "text/plain")
       InputStream data = new ByteArrayInputStream("test data".getBytes())
@@ -326,7 +342,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "objectExists should return false for non-existent object"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
 
     when:
@@ -338,7 +354,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "listObjects performance: 1000 objects should list in reasonable time"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
       for (int i = 0; i < 1000; i++) {
         ObjectMetadata meta = new ObjectMetadata("key-${i}", 100, "text/plain")
@@ -357,7 +373,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "listObjects without prefix should only show root-level files"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
       // Root-level files
       ObjectMetadata rootFile1 = new ObjectMetadata("root-file1.txt", 0, "text/plain")
@@ -380,7 +396,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "listObjects without prefix should only show root-level folders"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
       // Root-level folders
       ObjectMetadata folder1 = new ObjectMetadata("folder1/", 0, "application/x-directory")
@@ -403,7 +419,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "listObjects with prefix should only show items matching prefix"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
       // Root-level files
       ObjectMetadata root = new ObjectMetadata("root.txt", 0, "text/plain")
@@ -437,7 +453,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "listObjects should not cross-contaminate between different folder prefixes"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
       // Root-level file (should not appear in folder listings)
       ObjectMetadata rootFile = new ObjectMetadata("root-file.txt", 0, "text/plain")
@@ -519,7 +535,7 @@ class FilesystemStorageProviderSpec extends Specification {
 
   def "putObject should overwrite existing object"() {
     given:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
       storageProvider.createBucket(bucket)
       ObjectMetadata meta1 = new ObjectMetadata("file.txt", 0, "text/plain")
       storageProvider.putObject("test-bucket", "file.txt", new ByteArrayInputStream("original".getBytes()), meta1)

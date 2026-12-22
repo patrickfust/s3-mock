@@ -71,6 +71,69 @@ aws s3 ls s3://test-bucket/ --endpoint-url http://localhost:9000 --profile s3-mo
 
 ---
 
+## Deployment Options
+
+### Option 1: Standalone JAR
+
+**Build:**
+```bash
+mvn clean package
+```
+
+**Run:**
+```bash
+java -jar target/s3-mock-1.0.0.jar
+```
+
+**Configuration:**
+```bash
+java -jar target/s3-mock-1.0.0.jar \
+  --server.port=9000 \
+  --s3mock.storage.path=/var/s3-data
+```
+
+**Default Storage:** `${user.home}/.s3-mock/storage/`
+
+---
+
+### Option 2: Docker Container
+
+**Build:**
+```bash
+docker build -t s3-mock:latest .
+```
+
+**Run (local):**
+```bash
+docker run -p 9000:9000 \
+  -v ~/s3-data:/data \
+  s3-mock:latest
+```
+
+**Docker Compose:**
+```yaml
+services:
+  s3-mock:
+    build: .
+    # alternatively from Docker Hub
+    # image: patrickfust/s3-mock:1.0.0
+    ports:
+      - "9000:9000"
+    volumes:
+      - s3-data:/data
+    environment:
+      - S3MOCK_BUCKET=my-bucket # If you want to create a default bucket
+      - S3MOCK_ACCESS_KEY=AKIAIOSFODNN7EXAMPLE
+      - S3MOCK_SECRET_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+      - S3_REGION=eu-central-1
+
+volumes:
+  s3-data:
+    driver: local
+```
+
+---
+
 ## Project Overview
 
 Enable developers to build and test S3-integrated applications locally with minimal setup overhead, using a self-contained, containerizable application.
@@ -142,63 +205,6 @@ Files are stored in a configurable directory on the host machine:
 **Docker Container:**
 - Mount a host directory or Persistent Volume (PVC) at `/data`
 - Application stores all files in `/data/buckets/`
-
-## Deployment Options
-
-### Option 1: Standalone JAR
-
-**Build:**
-```bash
-mvn clean package
-```
-
-**Run:**
-```bash
-java -jar target/s3-mock-1.0.0.jar
-```
-
-**Configuration:**
-```bash
-java -jar target/s3-mock-1.0.0.jar \
-  --server.port=9000 \
-  --s3mock.storage.path=/var/s3-data
-```
-
-**Default Storage:** `${user.home}/.s3-mock/storage/`
-
----
-
-### Option 2: Docker Container
-
-**Build:**
-```bash
-docker build -t s3-mock:latest .
-```
-
-**Run (local):**
-```bash
-docker run -p 9000:9000 \
-  -v ~/s3-data:/data \
-  s3-mock:latest
-```
-
-**Docker Compose:**
-```yaml
-version: '3.8'
-services:
-  s3-mock:
-    build: .
-    ports:
-      - "9000:9000"
-    volumes:
-      - s3-data:/data
-    environment:
-      - SPRING_PROFILES_ACTIVE=docker
-
-volumes:
-  s3-data:
-    driver: local
-```
 
 ## Supported S3 Operations
 

@@ -6,6 +6,7 @@ import dk.fust.s3mock.exception.NoSuchBucketException;
 import dk.fust.s3mock.model.Bucket;
 import dk.fust.s3mock.storage.StorageProvider;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -15,9 +16,11 @@ import java.util.List;
 public class BucketService {
 
   private final StorageProvider storageProvider;
+  private final String region;
 
-  public BucketService(StorageProvider storageProvider) {
+  public BucketService(StorageProvider storageProvider, @Value("${s3mock.region}") String region) {
     this.storageProvider = storageProvider;
+    this.region = region;
   }
 
   public Bucket createBucket(String bucketName) {
@@ -29,7 +32,7 @@ public class BucketService {
       throw new BucketAlreadyExistsException(bucketName);
     }
 
-    Bucket bucket = new Bucket(bucketName);
+    Bucket bucket = new Bucket(bucketName, region);
     storageProvider.createBucket(bucket);
     log.info("Bucket created: {}", bucketName);
     return bucket;

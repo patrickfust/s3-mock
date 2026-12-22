@@ -2,6 +2,7 @@ package dk.fust.s3mock.controller;
 
 import dk.fust.s3mock.model.BucketObject;
 import dk.fust.s3mock.service.ObjectService;
+import dk.fust.s3mock.util.S3Timestamp;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -83,7 +84,9 @@ public class ObjectController {
     for (BucketObject obj : objects) {
       xml.append("  <Contents>\n");
       xml.append("    <Key>").append(obj.getKey()).append("</Key>\n");
-      xml.append("    <LastModified>").append(obj.getMetadata().getLastModified()).append("</LastModified>\n");
+      xml.append("    <LastModified>")
+          .append(S3Timestamp.format(obj.getMetadata().getLastModified()))
+          .append("</LastModified>\n");
       xml.append("    <ETag>").append(obj.getMetadata().getETag()).append("</ETag>\n");
       xml.append("    <Size>").append(obj.getMetadata().getSize()).append("</Size>\n");
       xml.append("    <StorageClass>STANDARD</StorageClass>\n");
@@ -170,7 +173,9 @@ public class ObjectController {
     xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     xml.append("<CopyObjectResult>\n");
     xml.append("  <ETag>").append(eTag).append("</ETag>\n");
-    xml.append("  <LastModified>").append(Instant.now()).append("</LastModified>\n");
+    xml.append("  <LastModified>")
+        .append(S3Timestamp.format(Instant.now()))
+        .append("</LastModified>\n");
     xml.append("</CopyObjectResult>");
     return xml.toString();
   }

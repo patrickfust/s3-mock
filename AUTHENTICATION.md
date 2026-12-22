@@ -40,6 +40,8 @@ export S3MOCK_SECRET_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
 java -jar target/s3-mock-1.0.0-SNAPSHOT.jar
 ```
 
+The application checks credentials at startup. Access and secret keys must be non-empty, contain no control characters (including newlines), and access keys must be unique. Both environment variables must be set together. Invalid configuration stops startup with an error that does not print the credential values.
+
 ## SigV4 Authentication
 
 S3 Mock uses AWS Signature Version 4 for all S3 operations. The Authorization header format is:

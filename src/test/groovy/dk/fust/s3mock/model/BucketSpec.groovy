@@ -4,13 +4,15 @@ import spock.lang.Specification
 
 class BucketSpec extends Specification {
 
+  private static String region = 'eu-central-1'
+
   def "Bucket constructor should initialize with name"() {
     when:
-      Bucket bucket = new Bucket("test-bucket")
+      Bucket bucket = new Bucket("test-bucket", region)
 
     then:
       bucket.name == "test-bucket"
-      bucket.region == "us-east-1"
+      bucket.region == region
       bucket.createdAt != null
   }
 
@@ -26,9 +28,9 @@ class BucketSpec extends Specification {
 
   def "Bucket equality should be based on name"() {
     given:
-      Bucket bucket1 = new Bucket("test-bucket")
-      Bucket bucket2 = new Bucket("test-bucket")
-      Bucket bucket3 = new Bucket("other-bucket")
+      Bucket bucket1 = new Bucket("test-bucket", region)
+      Bucket bucket2 = new Bucket("test-bucket", region)
+      Bucket bucket3 = new Bucket("other-bucket", region)
 
     expect:
       bucket1 == bucket2
@@ -37,8 +39,8 @@ class BucketSpec extends Specification {
 
   def "Bucket hashCode should be consistent with equality"() {
     given:
-      Bucket bucket1 = new Bucket("test-bucket")
-      Bucket bucket2 = new Bucket("test-bucket")
+      Bucket bucket1 = new Bucket("test-bucket", region)
+      Bucket bucket2 = new Bucket("test-bucket", region)
 
     expect:
       bucket1.hashCode() == bucket2.hashCode()

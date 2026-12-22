@@ -5,6 +5,7 @@ import dk.fust.s3mock.model.BucketObject;
 import dk.fust.s3mock.model.ObjectMetadata;
 import org.apache.commons.io.IOUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -13,6 +14,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -25,8 +27,11 @@ public class FilesystemStorageProvider implements StorageProvider {
 
   private final Path basePath;
 
-  public FilesystemStorageProvider(String basePathStr) {
+  private final String region;
+
+  public FilesystemStorageProvider(String basePathStr, String region) {
     this.basePath = Paths.get(basePathStr).toAbsolutePath();
+    this.region = region;
   }
 
   @Override
@@ -256,6 +261,8 @@ public class FilesystemStorageProvider implements StorageProvider {
   @Override
   public List<BucketObject> listObjects(String bucketName, String prefix, String delimiter) {
     try {
+      String effectiveDelimiter = delimiter == null || delimiter.isEmpty() ? null : delimiter;
+
       Path bucketPath = basePath.resolve(BUCKETS_DIR).resolve(bucketName);
       if (!Files.exists(bucketPath)) {
         return List.of();
@@ -280,7 +287,7 @@ public class FilesystemStorageProvider implements StorageProvider {
               // Regular file
               if (prefix.isEmpty()) {
                 // No prefix
-                if (delimiter != null) {
+                if (effectiveDelimiter != null) {
                   // With delimiter: only include files at root level (no "/" in path)
                   if (relativePath.contains("/")) {
                     return;
@@ -294,7 +301,7 @@ public class FilesystemStorageProvider implements StorageProvider {
               } else if (!relativePath.startsWith(prefix)) {
                 // With prefix: only include files matching prefix
                 return;
-              } else if (delimiter != null) {
+              } else if (effectiveDelimiter != null) {
                 // With both prefix and delimiter: only include direct children
                 String suffix = relativePath.substring(prefix.length());
                 if (suffix.contains("/")) {
@@ -307,7 +314,7 @@ public class FilesystemStorageProvider implements StorageProvider {
               String folderKey = relativePath + "/";
               if (prefix.isEmpty()) {
                 // No prefix
-                if (delimiter != null) {
+                if (effectiveDelimiter != null) {
                   // With delimiter: only include folders at root level (no "/" in relativePath)
                   if (relativePath.contains("/")) {
                     return;
@@ -321,7 +328,7 @@ public class FilesystemStorageProvider implements StorageProvider {
               } else if (!folderKey.startsWith(prefix)) {
                 // With prefix: only include folders matching prefix
                 return;
-              } else if (delimiter != null && !folderKey.equals(prefix)) {
+              } else if (effectiveDelimiter != null && !folderKey.equals(prefix)) {
                 // With both prefix and delimiter: filter nested folders
                 // But include the prefix folder itself if it matches
                 String suffix = folderKey.substring(prefix.length());
@@ -331,7 +338,14 @@ public class FilesystemStorageProvider implements StorageProvider {
                   return;
                 }
               }
-              getObject(bucketName, folderKey).ifPresent(objects::add);
+              Optional<BucketObject> folderObject = getObject(bucketName, folderKey);
+              if (folderObject.isPresent()) {
+                objects.add(folderObject.get());
+              } else if (effectiveDelimiter != null) {
+                ObjectMetadata metadata =
+                    new ObjectMetadata(folderKey, 0, "application/x-directory");
+                objects.add(new BucketObject(bucketName, folderKey, metadata, p.toString()));
+              }
             }
           });
 
@@ -358,7 +372,7 @@ public class FilesystemStorageProvider implements StorageProvider {
     Path bucketMetadataPath =
         basePath.resolve(BUCKETS_DIR).resolve(bucketName).resolve(".bucket.json");
     if (!Files.exists(bucketMetadataPath)) {
-      Bucket bucket = new Bucket(bucketName);
+      Bucket bucket = new Bucket(bucketName, region);
       return Optional.of(bucket);
     }
     String json = Files.readString(bucketMetadataPath);
@@ -407,6 +421,10 @@ public class FilesystemStorageProvider implements StorageProvider {
     int regionStart = json.indexOf("\"region\":\"") + 10;
     int regionEnd = json.indexOf("\"", regionStart);
     bucket.setRegion(json.substring(regionStart, regionEnd));
+
+    int createdAtStart = json.indexOf("\"createdAt\":\"") + 13;
+    int createdAtEnd = json.indexOf("\"", createdAtStart);
+    bucket.setCreatedAt(Instant.parse(json.substring(createdAtStart, createdAtEnd)));
 
     return bucket;
   }

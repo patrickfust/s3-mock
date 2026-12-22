@@ -15,12 +15,6 @@ public class Bucket implements Serializable {
 
   public Bucket() {}
 
-  public Bucket(String name) {
-    this.name = name;
-    this.createdAt = Instant.now();
-    this.region = "us-east-1";
-  }
-
   public Bucket(String name, String region) {
     this.name = name;
     this.createdAt = Instant.now();
