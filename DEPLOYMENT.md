@@ -37,15 +37,31 @@ The application will start on `http://localhost:9000`
 
 ### Environment Variables
 
+The application reads configuration from Spring properties and supports these
+environment-variable overrides:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `S3MOCK_STORAGE_PATH` | `${user.home}/.s3-mock/storage` | Directory where buckets and objects are stored. Set this to a persistent, writable path. |
+| `S3MOCK_BUCKET` | Empty | Create this bucket at startup if it does not already exist. |
+| `S3_REGION` | `eu-central-1` | Default region used for newly created buckets and bucket-location responses. |
+| `S3MOCK_ACCESS_KEY` and `S3MOCK_SECRET_KEY` | Credentials in `application.properties` | Override all configured credentials. Set both variables together. |
+| `SERVER_PORT` | `9000` | HTTP port when running the JAR. |
+
+For example:
+
 ```bash
-# Server port (default: 9000)
-java -Dserver.port=9000 -jar target/s3-mock-*.jar
+S3MOCK_STORAGE_PATH=/var/s3-mock/storage \
+S3MOCK_BUCKET=my-bucket \
+S3_REGION=eu-central-1 \
+java -jar target/s3-mock-*.jar
+```
 
-# Storage path (default: ~/.s3-mock/storage)
-java -Ds3mock.storage.path=/var/s3-mock/storage -jar target/s3-mock-*.jar
+JVM options such as memory limits can be passed directly to `java`:
 
-# JVM memory and garbage collection
-java -XX:+UseG1GC -XX:MaxRAMPercentage=75.0 -jar target/s3-mock-*.jar
+```bash
+java -XX:+UseG1GC -XX:MaxRAMPercentage=75.0 \
+  -jar target/s3-mock-*.jar
 ```
 
 ---
@@ -98,11 +114,17 @@ docker-compose logs -f s3-mock
 
 ### Environment Variables
 
+In Docker, `S3MOCK_STORAGE_PATH` must point inside the mounted volume.
+Without a volume mount, stored data is lost when the container is removed.
+
+The following options are specific to the Docker image or Compose setup:
+
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `JAVA_OPTS` | `-XX:+UseG1GC -XX:MaxRAMPercentage=75.0` | JVM options |
-| `S3MOCK_STORAGE_PATH` | `/data/storage` | Storage directory path |
+| `S3MOCK_STORAGE_PATH` | `${user.home}/.s3-mock/storage` | Storage directory path. Docker Compose overrides this with `/data/storage`. |
 | `S3MOCK_BUCKET` | `my-bucket` (Compose); empty (Docker image) | Bucket to create at startup if it does not exist |
+| `S3MOCK_ACCESS_KEY` and `S3MOCK_SECRET_KEY` | Built-in credentials | Optional credential override. Configure both variables together; they replace all built-in credentials. |
 | `SPRING_PROFILES_ACTIVE` | - | Spring profiles (e.g., docker, prod) |
 
 ---

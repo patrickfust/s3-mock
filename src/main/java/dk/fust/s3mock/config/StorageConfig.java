@@ -14,9 +14,12 @@ public class StorageConfig {
   @Value("${s3mock.storage.path:${user.home}/.s3-mock/storage}")
   private String storagePath;
 
+  @Value("${s3mock.region}")
+  private String region;
+
   @Bean
-  public StorageProvider storageProvider(@Value("${s3mock.region}") String region) {
-    log.info("Creating StorageProvider for region '{}'", region);
+  public StorageProvider storageProvider() {
+    log.info("Creating StorageProvider for region '{}' and storagePath '{}'", region, storagePath);
     StorageProvider provider = new FilesystemStorageProvider(storagePath, region);
     provider.initialize();
     return provider;

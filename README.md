@@ -4,6 +4,9 @@
 
 **S3 Mock** is a lightweight mock implementation of Amazon S3, designed for local development, testing, and educational purposes. It provides S3-compatible APIs without requiring cloud infrastructure or credentials, allowing developers to test S3-dependent applications offline.
 
+* For authentication details, see [AUTHENTICATION.md](AUTHENTICATION.md).
+* For deployment instructions and configuration options, see [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Quick Start
 
 ### Prerequisites
